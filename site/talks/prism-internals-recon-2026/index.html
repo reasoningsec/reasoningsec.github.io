@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#04060a">
+  <title>Prism Internals: Reversing Microsoft's x86-to-ARM64 Binary Translator · Hugo Guillaume</title>
+  <meta name="description" content="REcon 2026 talk material: reverse engineering Microsoft Prism, its .jc translation cache, and a persistent cache poisoning on Windows on ARM.">
+  <meta name="author" content="Hugo Guillaume">
+  <link rel="stylesheet" href="../../assets/css/main.css">
+  <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" title="Hugo Guillaume" href="../../feed.xml">
+  <script src="../../assets/js/guard.js"></script>
+  <script src="../../assets/js/scene.js" defer></script>
+  <script src="../../assets/js/ui.js" defer></script>
+</head>
+<body data-shape="1" data-shift="0.52,0.08" data-scale="0.9" data-dim="0.35" data-name="Prism Internals">
+  <canvas class="scene" aria-hidden="true"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="../../">reasoning<span>sec</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="../../writing/">Writing</a>
+      <a href="../../talks/" aria-current="page">Talks</a>
+      <a href="../../about/">About</a>
+    </nav>
+  </header>
+
+  <div class="hud" aria-hidden="true">
+    <span class="hud-sec">01 / 01</span>
+    <span class="hud-name"></span>
+    <span class="hud-bar"><i></i></span>
+    <span class="hud-addr">0x000000</span>
+  </div>
+
+  <main id="main">
+    <header class="page-hero article-hero">
+      <p class="tag"><b>Talk</b> / REcon 2026</p>
+      <h1>Prism Internals: reversing Microsoft's x86-to-ARM64 binary translator</h1>
+      <p class="lede">An end-to-end reverse engineering of Prism, the translator that runs x86 and x64 programs on Windows on ARM, and of the on-disk cache it trusts.</p>
+      <div class="actions">
+        <a class="pill out" href="https://github.com/reasoningsec/prism-internals/blob/main/Prism_Internals_REcon2026_paper.pdf" rel="noopener noreferrer">Paper (PDF)</a>
+        <a class="pill out" href="https://github.com/reasoningsec/prism-internals/blob/main/Prism_Internals_REcon2026_slides.pdf" rel="noopener noreferrer">Slides (PDF)</a>
+        <a class="jump" href="#materials">All materials <span aria-hidden="true">&darr;</span></a>
+      </div>
+    </header>
+
+    <article class="article">
+      <dl class="facts">
+        <div><dt>Event</dt><dd>REcon 2026, Montreal</dd></div>
+        <div><dt>Date</dt><dd><time datetime="2026-06">June 2026</time></dd></div>
+        <div><dt>Target</dt><dd>Windows on ARM, Snapdragon X</dd></div>
+        <div><dt>Scope</dt><dd>5 binaries, 11K functions</dd></div>
+      </dl>
+
+      <div class="prose">
+        <h2>Summary</h2>
+        <p>Prism is undocumented. The talk covers five binaries and around 11,000 functions: the full JIT pipeline from opcode decoding to ARM64 emission, the CHPE and ARM64X hybrid loading mechanism, and the <code>.jc</code> translation cache format (XTAC v3).</p>
+        <p>The central finding is an integrity asymmetry. The strict x64 variant, x64se, runs a hardware CRC32C check over its own translated code at runtime. The x86 variant runs no integrity check at all. The on-disk cache applies four structural checks to an x86 <code>.jc</code> file, then executes the ARM64 inside it as is, with no cryptographic binding to the source image.</p>
+        <p>That makes cache poisoning possible on Snapdragon X: a persistent DLL translation hijack that survives reboots. The DLL on disk never changes, so file integrity baselines see nothing, and the cache directory is not monitored by any default configuration.</p>
+
+        <h2 id="materials">Materials</h2>
+        <ul class="materials">
+          <li><span class="what">Slides</span><p><a href="https://github.com/reasoningsec/prism-internals/blob/main/Prism_Internals_REcon2026_slides.pdf" rel="noopener noreferrer">REcon 2026 slides (PDF)</a></p></li>
+          <li><span class="what">Paper</span><p><a href="https://github.com/reasoningsec/prism-internals/blob/main/Prism_Internals_REcon2026_paper.pdf" rel="noopener noreferrer">Prism Internals companion paper (PDF)</a></p></li>
+          <li><span class="what">Tools</span><p><a href="https://github.com/reasoningsec/prism-internals/tree/main/tools" rel="noopener noreferrer">prism-cache-parser</a> parses, validates, disassembles and crafts <code>.jc</code> files. <code>parse_arm64x.py</code> parses ARM64X and CHPE hybrid PE structures.</p></li>
+          <li><span class="what">Detection</span><p><a href="https://github.com/reasoningsec/prism-internals/tree/main/detection" rel="noopener noreferrer">Sigma and Sysmon rules</a> for writes to the cache directory by anything other than the cache service.</p></li>
+        </ul>
+
+        <h2>Try it</h2>
+        <p>The parser is Python 3 and uses only the standard library.</p>
+        <div class="code">
+          <div class="code-head"><span>shell</span></div>
+<pre><code>cd tools/prism-cache-parser
+python cli.py info     &lt;file.jc&gt;             <span class="t-c"># one-line summary</span>
+python cli.py validate &lt;file.jc&gt;             <span class="t-c"># structural checks</span>
+python cli.py disasm   &lt;file.jc&gt; --preamble  <span class="t-c"># shows the x86 vs x64se split</span></code></pre>
+        </div>
+
+        <div class="note">
+          <p class="tag">Detection</p>
+          <p>The reliable signal is provenance. Only <code>NT SERVICE\XtaCache</code> legitimately writes to <code>C:\Windows\XtaCache</code>.</p>
+        </div>
+
+        <p class="back"><a class="pill" href="../">All talks</a></p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-links">
+      <a class="pill out" href="https://github.com/reasoningsec" rel="noopener noreferrer">GitHub</a>
+      <a class="pill out" href="https://www.linkedin.com/in/hugoguillaume/" rel="noopener noreferrer">LinkedIn</a>
+      <a class="pill" href="../../feed.xml">RSS</a>
+    </div>
+    <a class="wordmark" href="../../" aria-label="reasoningsec, home">reasoning<span>sec</span></a>
+    <div class="foot-meta">
+      <p>Hugo Guillaume, 2026</p>
+      <p>No cookies. No trackers. No third parties.</p>
+      <p data-clock>Paris</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Hugo Guillaume</title>
+    <link>https://reasoningsec.github.io/</link>
+    <atom:link href="https://reasoningsec.github.io/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>Write-ups, field notes, analysis and conference material on reverse engineering, vulnerability research and AI.</description>
+    <language>en</language>
+
+    <item>
+      <title>Prism Internals: Reversing Microsoft's x86-to-ARM64 Binary Translator</title>
+      <link>https://reasoningsec.github.io/talks/prism-internals-recon-2026/</link>
+      <guid isPermaLink="true">https://reasoningsec.github.io/talks/prism-internals-recon-2026/</guid>
+      <pubDate>Mon, 01 Jun 2026 00:00:00 +0000</pubDate>
+      <description>Summary, slides, paper, tooling and detection rules from the REcon 2026 talk.</description>
+    </item>
+  </channel>
+</rss>

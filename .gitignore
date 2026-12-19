@@ -1,0 +1,14 @@
+.DS_Store
+*.swp
+.idea/
+.vscode/
+node_modules/
+
+# Local configuration and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
