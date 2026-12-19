@@ -166,19 +166,23 @@ for (const file of files.filter((f) => f.endsWith(".css"))) {
   }
 }
 
-// Every post and talk page is listed in its index and in the feed.
+// Conference articles appear in both Writing and Talks.
+const writingIndex = readFileSync(join(SITE, "writing", "index.html"), "utf8");
 const feedFile = join(SITE, "feed.xml");
 const feed = existsSync(feedFile) ? readFileSync(feedFile, "utf8") : "";
 if (!feed) fail(feedFile, "feed.xml is missing");
 for (const section of ["writing", "talks"]) {
   const dir = join(SITE, section);
   if (!existsSync(dir)) continue;
-  const index = readFileSync(join(dir, "index.html"), "utf8");
+  const index = section === "writing" ? writingIndex : readFileSync(join(dir, "index.html"), "utf8");
   for (const slug of readdirSync(dir)) {
     if (!statSync(join(dir, slug)).isDirectory()) continue;
     const page = join(dir, slug, "index.html");
     if (!existsSync(page)) { fail(join(dir, slug), "directory without index.html"); continue; }
     if (!index.includes(`href="${slug}/"`)) fail(page, `not linked from ${section}/index.html`);
+    if (section === "talks" && !writingIndex.includes(`href="../talks/${slug}/"`)) {
+      fail(page, "not linked from writing/index.html");
+    }
     if (!feed.includes(`${ORIGIN}/${section}/${slug}/`)) fail(page, "not listed in feed.xml");
   }
 }

@@ -8,7 +8,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#04060a">
   <title>About · Hugo Guillaume</title>
-  <meta name="description" content="About Hugo Guillaume, security researcher in Paris working on offensive and defensive security and frontier models.">
+  <meta name="description" content="Hugo Guillaume, a security researcher in Paris. I reverse engineer software, teach security and build environments for training and evaluating AI models.">
   <meta name="author" content="Hugo Guillaume">
   <link rel="stylesheet" href="../assets/css/main.css">
   <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
@@ -17,7 +17,7 @@
   <script src="../assets/js/scene.js" defer></script>
   <script src="../assets/js/ui.js" defer></script>
 </head>
-<body data-shape="4" data-shift="0.46,-0.08" data-scale="0.92" data-name="About">
+<body data-shape="4" data-shift="0.56,0.06" data-scale="0.78" data-dim="0.24" data-name="About">
   <canvas class="scene" aria-hidden="true"></canvas>
   <div class="veil" aria-hidden="true"></div>
   <a class="skip" href="#main">Skip to content</a>
@@ -40,78 +40,27 @@
 
   <main id="main">
     <header class="about-hero">
-      <p class="tag"><b>About</b> / file 00</p>
+      <p class="tag"><b>About</b></p>
       <h1 class="huge" aria-label="Hugo Guillaume">
         <span class="line">Hugo</span>
         <span class="line outline">Guillaume</span>
       </h1>
-      <p class="lede">Binaries without source. Systems without documentation. Models without explanations. I’m a security researcher and reverse engineer in Paris.</p>
+      <p class="lede">I’m a security researcher and reverse engineer in Paris. I build environments for training and evaluating AI models on security tasks.</p>
     </header>
 
-    <div class="bento">
-      <section class="cell cell-now">
-        <p class="tag"><b>Now</b> / since 2026-11</p>
-        <p class="cell-big">I design environments for training and evaluating frontier AI models on security tasks.</p>
-      </section>
+    <div class="article">
+      <div class="prose">
+        <p>For a talk in Montreal I took apart Prism, the bit of Windows that lets you run Intel programs on an Arm laptop. My paper includes a short explanation of how I managed to <a href="../talks/prism-internals-recon-2026/">miss 1,635 instructions</a>.</p>
+        <p>At some point in the research I had to stop reading Microsoft’s code and have a good look at mine.</p>
 
-      <section class="cell cell-where">
-        <p class="tag">Position</p>
-        <p class="cell-big">Paris</p>
-        <p class="cell-mono">48.85 N / 2.35 E<br><span data-clock>Paris</span></p>
-      </section>
+        <p>I got my start in 2021 automating the unpacking of Windows malware. From 2023 to 2025 I worked in national defense, building tools to find bugs in software. At Konvu I worked on the other end of that problem. We already had the bug reports. Which ones could we actually reproduce?</p>
+        <p>Hedi Sfaxi and I <a href="../talks/inconclusive-owasp-paris-2026/">gave a talk in Paris</a> about what to make of an AI agent coming back empty-handed. I still think about that one at work.</p>
 
-      <section class="cell cell-path">
-        <p class="tag">Trace / most recent first</p>
-        <ol class="trace">
-          <li><span class="trace-when">2026-11 &rarr;</span><p><b>Security researcher</b> <i>AI security lab</i><small>Environments that train and evaluate frontier models on security tasks.</small></p></li>
-          <li><span class="trace-when">2026</span><p><b>Security engineer</b> <i>Konvu</i><small>Threat intelligence, the knowledge base behind AI triage agents, and a pipeline that reproduces exploits to prove a finding is real.</small></p></li>
-          <li><span class="trace-when">2023 &rarr; 2025</span><p><b>Security researcher</b> <i>National defense</i><small>Offense and defense. Reverse engineering, vulnerability research, and automated bug discovery with fuzzing, concolic execution and reinforcement learning.</small></p></li>
-          <li><span class="trace-when">2021 &rarr; 2022</span><p><b>Malware analysis</b> <i>Where it started</i><small>Automating the unpacking and de-obfuscation of Windows samples.</small></p></li>
-        </ol>
-      </section>
-
-      <section class="cell cell-works">
-        <p class="tag">Works on</p>
-        <ul class="chips">
-          <li>Reverse engineering</li>
-          <li>Vulnerability research</li>
-          <li>Frontier models</li>
-          <li>Emulation</li>
-          <li>Fuzzing</li>
-          <li>Concolic execution</li>
-          <li>x86_64</li>
-          <li>ARM64</li>
-          <li>Rust</li>
-          <li>Python</li>
-        </ul>
-      </section>
-
-      <section class="cell cell-stage">
-        <p class="tag">On stage</p>
-        <p class="cell-big">Paris, Montreal, San Francisco, Berlin.</p>
-        <p class="cell-mono"><a href="../talks/">Conference talks &rarr;</a></p>
-      </section>
-
-      <section class="cell cell-latest">
-        <p class="tag">Latest research / REcon 2026</p>
-        <p class="cell-big">Prism Internals</p>
-        <p>Reversing Microsoft's x86-to-ARM64 binary translator.</p>
-        <p class="cell-mono"><a href="../talks/prism-internals-recon-2026/">Read the summary &rarr;</a></p>
-      </section>
-
-      <section class="cell cell-teach">
-        <p class="tag">Teaching / since 2022</p>
-        <p>Systems and network security, for working professionals and French engineering schools.</p>
-      </section>
-
-      <section class="cell cell-links">
-        <p class="tag">Channels</p>
-        <p class="cell-mono">
-          <a href="https://github.com/reasoningsec" rel="noopener noreferrer">GitHub &#8599;</a><br>
-          <a href="https://www.linkedin.com/in/hugoguillaume/" rel="noopener noreferrer">LinkedIn &#8599;</a><br>
-          <a href="../.well-known/security.txt">security.txt</a>
-        </p>
-      </section>
+        <p>In November 2026 I joined an AI security lab. Now I have to think about the opposite case too. Say I come up with a security task, solve it myself and write a test to grade the model. The model comes up with a perfectly good solution I hadn’t thought of. Does it pass my test?</p>
+        <p>It’s a familiar problem if you’ve ever had to mark an exam. I’ve been teaching systems and network security since 2022, to engineering students in France and to working professionals.</p>
+        <p>I write up my <a href="../talks/">conference talks</a> here. If you’re new to the site, I’d start with <a href="../talks/on-device-ml-mascon-2026/">the car crash detector</a>.</p>
+        <p>For research questions or speaking invitations, <a href="https://www.linkedin.com/in/hugoguillaume/" rel="noopener noreferrer">send me a message on LinkedIn</a>. To report a problem with this site, see <a href="../.well-known/security.txt">security.txt</a>.</p>
+      </div>
     </div>
   </main>
 

@@ -17,7 +17,8 @@ also lets the browser load the fonts and scripts under the site’s content secu
 1. Copy [the post template](templates/post.html) to
    `site/writing/<slug>/index.html` or `site/talks/<slug>/index.html`.
 2. Update the title, description, navigation and article. Keep figures in the same directory.
-3. Link the page from its section index and add an entry to [the RSS feed](site/feed.xml).
+3. Link the article from [Writing](site/writing/index.html) and add it to [the RSS feed](site/feed.xml).
+   For conference articles, link the same page from [Talks](site/talks/index.html).
    The homepage has a separate selection of featured work.
 4. Run `node tools/check.mjs` to check links, feed entries and site policies.
 

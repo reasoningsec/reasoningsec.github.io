@@ -1,0 +1,23 @@
+Finding and owner
+  Ticket:
+  Owner:
+  Service and environment:
+  Revision and date checked:
+
+Why we closed it
+  We closed this finding because:
+  What must remain true for that decision to hold?
+  Which other tickets rely on the same fact?
+
+How to check it again
+  What changes should trigger a check?
+  How can another engineer verify the fact?
+  Where is the evidence for this revision?
+  When does the evidence go stale?
+
+At the next check
+  [ ] Still true. Attach fresh evidence and keep the decision.
+  [ ] False. Return affected tickets to their owners for review.
+  [ ] Unknown or stale. Ask the owners to review the missing evidence.
+
+Record the scope and the result. Keep secrets out of the ticket.

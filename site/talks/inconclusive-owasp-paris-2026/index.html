@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#04060a">
+  <title>What does “couldn’t reproduce” mean? · Hugo Guillaume</title>
+  <meta name="description" content="How a confirmed bug can end up in the inconclusive pile. From my OWASP AppSec Days France talk with Hedi Sfaxi.">
+  <meta name="author" content="Hugo Guillaume">
+  <link rel="stylesheet" href="../../assets/css/main.css">
+  <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" title="Hugo Guillaume" href="../../feed.xml">
+  <script src="../../assets/js/guard.js"></script>
+  <script src="../../assets/js/scene.js" defer></script>
+  <script src="../../assets/js/ui.js" defer></script>
+</head>
+<body data-shape="1" data-shift="0.52,0.08" data-scale="0.9" data-dim="0.35" data-name="OWASP Paris">
+  <canvas class="scene" aria-hidden="true"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="../../">reasoning<span>sec</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="../../writing/">Writing</a>
+      <a href="../../talks/" aria-current="page">Talks</a>
+      <a href="../../about/">About</a>
+    </nav>
+  </header>
+
+  <div class="hud" aria-hidden="true">
+    <span class="hud-sec">01 / 01</span>
+    <span class="hud-name"></span>
+    <span class="hud-bar"><i></i></span>
+    <span class="hud-addr">0x000000</span>
+  </div>
+
+  <main id="main">
+    <header class="page-hero article-hero">
+      <p class="tag"><b>OWASP AppSec Days France</b> / Paris / <time datetime="2026-09-24">24 September 2026</time></p>
+      <h1>What does “couldn’t reproduce” mean?</h1>
+      <p class="lede">If you count every failed reproduction as a false positive, I can get your AI to clear the entire backlog by unplugging the test server.</p>
+    </header>
+
+    <article class="article">
+      <div class="prose">
+        <h2>Which edition did you run?</h2>
+        <p>Hedi Sfaxi and I called our <a href="https://owasp.glueup.com/event/owasp-appsec-days-france-2026-180333/agenda.html" rel="noopener noreferrer">talk in Paris</a> “Giving AI Agents Carte Blanche”. We were rather less generous when it came to letting them close a ticket.</p>
+        <p>Suppose I send you a bug report about a feature in the enterprise edition of your product. You spend an hour looking at it, then send me this.</p>
+        <blockquote>I couldn’t reproduce it.</blockquote>
+        <p>A few messages later I find out you only had access to the community edition. The feature I wrote to you about doesn’t exist in that build. I’m going to leave the ticket open.</p>
+        <p>Now imagine I give you a checkbox labelled “Reproduced?” You’d quite honestly leave it unticked. So would the engineer who had the right edition, spent the afternoon on the report and proved me wrong. I’ve managed to throw away the one piece of information I needed to decide whether to close the ticket.</p>
+        <p>At Konvu we gave the system a third answer, <em>inconclusive</em>, and required a reason. In this example I’d want the ticket to say “The feature requires an enterprise licence. We only had the community edition.” Now I know who to go and bother. I need the person who buys our software.</p>
+
+        <h2>Who gets to say it worked?</h2>
+        <p>The <a href="https://konvu.com/blog/from-vulnerability-finding-to-exploit-proof" rel="noopener noreferrer">article Hedi and I wrote for Konvu</a> covers a real bug in Grafana. Under the conditions in <a href="https://grafana.com/security/security-advisories/cve-2024-1313/" rel="noopener noreferrer">CVE-2024-1313</a>, a user in one organisation could delete a dashboard snapshot belonging to another. Our run confirmed the bug in an isolated environment.</p>
+        <p>Now imagine you’re reviewing the report and all I’ve attached is a screenshot of an empty list, taken from the account that claims to have deleted the snapshot. Would you accept that as proof?</p>
+        <p>I can make quite a few things disappear from my screen by logging into the wrong account.</p>
+        <p>I’d want to hear from the person who owned the snapshot. Could they see it before? Can they still see their other snapshots? If the whole list has disappeared for them too, I have a different problem to investigate.</p>
+        <p>This is where I get picky about what an agent writes in a report. “I deleted it” is a conclusion. I want to be able to cross that sentence out and still have enough evidence left to reach it myself.</p>
+
+        <h2>One report, two claims</h2>
+        <p>Let me change the example. Imagine a report about a document editor. It claims a user can delete somebody else’s document and read its contents. We’ve confirmed the deletion. We can’t settle the second claim with the evidence we have. What should the ticket say?</p>
+        <p>The editor is fictional. The rule is the one we used at Konvu. We give each claim its own verdict. If any claim is still open, the whole run gets labelled <em>inconclusive</em>. Once we’ve settled every claim, one confirmed claim is enough to mark the run <em>exploitable</em>. To mark it <em>not exploitable</em> we have to disprove them all.</p>
+        <p>Which means that if I sort my queue by verdict and work through the confirmed findings first, I’ve just buried a confirmed deletion bug. I’d put this at the top of the ticket.</p>
+        <blockquote>Deletion confirmed. Start the fix. We still don’t know whether the contents were readable. Keep that question open.</blockquote>
+        <p>Tomorrow we prove the user couldn’t read the document. The verdict flips to <em>exploitable</em>. The only new evidence we’ve collected in the last 24 hours is that part of the report was wrong.</p>
+        <p>That’s why I’d assign the deletion fix to someone today. The question about who could read the document can have its own owner and its own deadline.</p>
+
+        <h2>Forty-four cents</h2>
+        <p>Back to Grafana. We needed one attempt. The run took 17 minutes and 40 seconds and involved 47 tool calls. The $0.44 figure we published covers the model calls alone.</p>
+        <p>It’s a lovely number to put on a slide. Multiply it by the number of findings in your backlog and you’ve got a very precise estimate for a backlog consisting entirely of that one Grafana bug.</p>
+        <p>What I can’t give you from that run is the number of engineering hours we saved. For that I’d start with the tickets we handed back. Did the next person have to spend an hour discovering they had the wrong edition too?</p>
+        <p>I’m quite happy to get “I couldn’t reproduce it” from a colleague. I’d just like them to finish the sentence.</p>
+
+        <p class="back"><a class="pill" href="../">All talks</a></p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-links">
+      <a class="pill out" href="https://github.com/reasoningsec" rel="noopener noreferrer">GitHub</a>
+      <a class="pill out" href="https://www.linkedin.com/in/hugoguillaume/" rel="noopener noreferrer">LinkedIn</a>
+      <a class="pill" href="../../feed.xml">RSS</a>
+    </div>
+    <a class="wordmark" href="../../" aria-label="reasoningsec, home">reasoning<span>sec</span></a>
+    <div class="foot-meta">
+      <p>Hugo Guillaume, 2026</p>
+      <p>No cookies. No trackers. No third parties.</p>
+      <p data-clock>Paris</p>
+    </div>
+  </footer>
+</body>
+</html>

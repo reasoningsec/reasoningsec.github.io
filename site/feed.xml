@@ -8,11 +8,32 @@
     <language>en</language>
 
     <item>
-      <title>Prism Internals: Reversing Microsoft's x86-to-ARM64 Binary Translator</title>
+      <title>The verdict was right. Then the application moved.</title>
+      <link>https://reasoningsec.github.io/talks/the-verdict-was-right-owasp-2026/</link>
+      <guid isPermaLink="true">https://reasoningsec.github.io/talks/the-verdict-was-right-owasp-2026/</guid>
+      <description>Imagine closing 818 findings on Friday. Which tickets would you reopen after Monday’s deploy? A thought experiment from my OWASP talk in San Francisco.</description>
+    </item>
+
+    <item>
+      <title>Where do the bytes become readable?</title>
+      <link>https://reasoningsec.github.io/talks/on-device-ml-mascon-2026/</link>
+      <guid isPermaLink="true">https://reasoningsec.github.io/talks/on-device-ml-mascon-2026/</guid>
+      <description>I matched the first stage of a crash detector on 50 inputs. A phone falling off a car seat explains what that leaves out.</description>
+    </item>
+
+    <item>
+      <title>What does “couldn’t reproduce” mean?</title>
+      <link>https://reasoningsec.github.io/talks/inconclusive-owasp-paris-2026/</link>
+      <guid isPermaLink="true">https://reasoningsec.github.io/talks/inconclusive-owasp-paris-2026/</guid>
+      <description>How a confirmed bug can end up in the inconclusive pile. From my OWASP AppSec Days France talk with Hedi Sfaxi.</description>
+    </item>
+
+    <item>
+      <title>Prism Internals: the 1,635 instructions I missed</title>
       <link>https://reasoningsec.github.io/talks/prism-internals-recon-2026/</link>
       <guid isPermaLink="true">https://reasoningsec.github.io/talks/prism-internals-recon-2026/</guid>
       <pubDate>Mon, 01 Jun 2026 00:00:00 +0000</pubDate>
-      <description>Summary, slides, paper, tooling and detection rules from the REcon 2026 talk.</description>
+      <description>How Prism handles x86 flags on Windows on Arm, and why my first count was wrong. Includes the REcon paper and slides.</description>
     </item>
   </channel>
 </rss>

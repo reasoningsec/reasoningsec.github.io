@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#04060a">
+  <title>The verdict was right. Then the application moved. · Hugo Guillaume</title>
+  <meta name="description" content="Imagine closing 818 findings on Friday. Which tickets would you reopen after Monday’s deploy? A thought experiment from my OWASP talk in San Francisco.">
+  <meta name="author" content="Hugo Guillaume">
+  <link rel="stylesheet" href="../../assets/css/main.css">
+  <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" title="Hugo Guillaume" href="../../feed.xml">
+  <script src="../../assets/js/guard.js"></script>
+  <script src="../../assets/js/scene.js" defer></script>
+  <script src="../../assets/js/ui.js" defer></script>
+</head>
+<body data-shape="1" data-shift="0.52,0.08" data-scale="0.9" data-dim="0.35" data-name="OWASP USA">
+  <canvas class="scene" aria-hidden="true"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="../../">reasoning<span>sec</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="../../writing/">Writing</a>
+      <a href="../../talks/" aria-current="page">Talks</a>
+      <a href="../../about/">About</a>
+    </nav>
+  </header>
+
+  <div class="hud" aria-hidden="true">
+    <span class="hud-sec">01 / 01</span>
+    <span class="hud-name"></span>
+    <span class="hud-bar"><i></i></span>
+    <span class="hud-addr">0x000000</span>
+  </div>
+
+  <main id="main">
+    <header class="page-hero article-hero">
+      <p class="tag"><b>OWASP Global AppSec USA</b> / San Francisco / <time datetime="2026-11-05">5 November 2026</time></p>
+      <h1>The verdict was right. Then the application moved.</h1>
+      <p class="lede">Imagine your AI triage pipeline closes 818 findings on Friday and gets every single one right. On Monday someone changes three lines of YAML. Which tickets do you want back?</p>
+      <div class="actions">
+        <a class="pill" href="closure-template.txt" download>Ticket template (TXT)</a>
+      </div>
+    </header>
+
+    <article class="article">
+      <div class="prose">
+        <h2>Give me one perfect Friday</h2>
+        <p>In San Francisco I gave the AI a perfect score. It’s a very convenient way of getting through a talk about triage without spending the whole thing arguing about false positives.</p>
+        <p>The 818 findings and the application are made up. The <a href="https://github.com/advisories/GHSA-9hjg-9r4m-mvj7" rel="noopener noreferrer">bug in Requests</a> is real.</p>
+        <p>Two of Friday’s tickets are about the same version of the same Python library. One worker fetches URLs our partners send us. Another generates previews for links our users paste into the product. Both run Requests 2.32.3, which can send credentials from a <code>.netrc</code> file to the wrong host.</p>
+        <p>I’m happy to sign off on both decisions. Here’s why.</p>
+        <ul>
+          <li><strong>Partner worker.</strong> There are no credentials in this worker.</li>
+          <li><strong>Preview worker.</strong> We’ve disabled credential lookup from <code>.netrc</code>.</li>
+        </ul>
+        <p>If all you keep from that afternoon is two rows marked “closed”, you’ve just thrown away the part I’m going to need on Monday.</p>
+
+        <h2>Monday’s deploy</h2>
+        <p>One of our partners now requires authentication. The team mounts a <code>.netrc</code> file with the vendor credentials and tells the worker where to find it. Somebody remembers the advisory and adds a third line to disable redirects.</p>
+        <p>I like that third line. It’s exactly the sort of thing I can see myself approving in a hurry. We’re worried about credentials going to another host, so let’s make sure the client never follows a redirect.</p>
+
+        <details class="verdict">
+          <summary>Would you keep the partner ticket closed?</summary>
+          <p>I’d send it back for review. In my offline test, Requests had already attached the dummy credentials to the first request, addressed to the wrong host. I could see that before sending anything over the network. Disabling redirects made no difference.</p>
+          <p>I’d leave the preview ticket alone. That worker still had credential lookup disabled.</p>
+        </details>
+
+        <p>Requests fixed the bug in <a href="https://github.com/psf/requests/releases/tag/v2.32.4" rel="noopener noreferrer">2.32.4</a>. Let’s say the team upgrades immediately. There’s still a ticket I want back.</p>
+
+        <h2>The ticket I didn’t tell you about</h2>
+        <p>On Friday, someone on the platform team closed <code>CFG-017</code>. Their support bundle collects files from the partner worker for debugging. Could the bundle pick up credentials?</p>
+        <blockquote>There are no credentials in this worker.</blockquote>
+        <p>The platform engineer had independently come to the same conclusion as the partner team. On Friday, that was a perfectly good reason to close this ticket too.</p>
+        <p>On Monday I’d like to know which files end up in that bundle. Maybe the collector skips the new mount. Maybe it doesn’t. I can’t tell from the old ticket, and upgrading a Python library won’t help me find out.</p>
+        <p>Here’s what I like about this example. You can get exactly the right number of tickets back and still miss the one the platform team owns.</p>
+        <ul>
+          <li><strong>Search by CVE.</strong> You get the partner worker and the preview worker.</li>
+          <li><strong>Search by the fact that changed.</strong> You get the partner worker and the support bundle.</li>
+        </ul>
+        <p>Two results either way. I wouldn’t have spotted that on a dashboard.</p>
+
+        <h2>What I’d put in the ticket</h2>
+        <p>I’ve cheated a little. I invented the platform team, so of course I knew where to look. How would the engineer deploying the partner worker know to go digging through somebody else’s backlog?</p>
+        <p>I’d give both teams one question to link their tickets to. A shared field in the ticket tracker is enough to get started.</p>
+        <ul class="materials">
+          <li><span class="what">Question</span><p>Does the partner worker have access to credentials?</p></li>
+          <li><span class="what">Friday</span><p>No. Both the Requests ticket and <code>CFG-017</code> rely on that answer.</p></li>
+          <li><span class="what">Recheck</span><p>When the worker’s mounts, environment or base image change, check the deployed revision again.</p></li>
+        </ul>
+        <p>I’d have the deployment pipeline run that check when it sees Monday’s new mount. The answer changes to yes. The little tool I showed in San Francisco takes the before and after answers and flags both tickets for review. The partner team can point to the upgrade. The platform team still owes us an answer about the bundle.</p>
+        <p>The tool only knows what you give it. If all I have is Friday’s inventory for Monday’s deployment, the honest answer is “I don’t know”. That goes back for review too. And if nobody linked the platform ticket to that question, the tool will happily miss it.</p>
+        <p>That’s where I’d start with those 818 tickets. Pick a reason you remember typing more than once. Find a team down the hall that closed something for the same reason. Would you both find out if it stopped being true?</p>
+
+        <p class="back"><a class="pill" href="../">All talks</a></p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-links">
+      <a class="pill out" href="https://github.com/reasoningsec" rel="noopener noreferrer">GitHub</a>
+      <a class="pill out" href="https://www.linkedin.com/in/hugoguillaume/" rel="noopener noreferrer">LinkedIn</a>
+      <a class="pill" href="../../feed.xml">RSS</a>
+    </div>
+    <a class="wordmark" href="../../" aria-label="reasoningsec, home">reasoning<span>sec</span></a>
+    <div class="foot-meta">
+      <p>Hugo Guillaume, 2026</p>
+      <p>No cookies. No trackers. No third parties.</p>
+      <p data-clock>Paris</p>
+    </div>
+  </footer>
+</body>
+</html>

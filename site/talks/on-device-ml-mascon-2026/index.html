@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#04060a">
+  <title>Where do the bytes become readable? · Hugo Guillaume</title>
+  <meta name="description" content="I compared 50 scores from a crash classifier with my own implementation. Every score matched. What did that tell me about the detector?">
+  <meta name="author" content="Hugo Guillaume">
+  <link rel="stylesheet" href="../../assets/css/main.css">
+  <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" title="Hugo Guillaume" href="../../feed.xml">
+  <script src="../../assets/js/guard.js"></script>
+  <script src="../../assets/js/scene.js" defer></script>
+  <script src="../../assets/js/ui.js" defer></script>
+</head>
+<body data-shape="1" data-shift="0.52,0.08" data-scale="0.9" data-dim="0.35" data-name="On-device ML">
+  <canvas class="scene" aria-hidden="true"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <a class="brand" href="../../">reasoning<span>sec</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="../../writing/">Writing</a>
+      <a href="../../talks/" aria-current="page">Talks</a>
+      <a href="../../about/">About</a>
+    </nav>
+  </header>
+
+  <div class="hud" aria-hidden="true">
+    <span class="hud-sec">01 / 01</span>
+    <span class="hud-name"></span>
+    <span class="hud-bar"><i></i></span>
+    <span class="hud-addr">0x000000</span>
+  </div>
+
+  <main id="main">
+    <header class="page-hero article-hero">
+      <p class="tag"><b>masCon</b> / Berlin / <time datetime="2026-10">October 2026</time></p>
+      <h1>Where do the bytes become readable?</h1>
+      <p class="lede">I rewrote the arithmetic in the first stage of a car crash detector. My scores matched the original on all 50 inputs I tried. Would it mistake a phone falling off the passenger seat for a crash? I have no idea.</p>
+      <div class="actions">
+        <a class="pill" href="mascon-berlin-2026.pdf" download>Download slides (PDF, 27 pages)</a>
+      </div>
+    </header>
+
+    <article class="article">
+      <div class="prose">
+        <h2>What did we ship?</h2>
+        <p>I liked where OWASP put masCon. In Berlin we shared a venue with droidCon, flutterCon and swiftCon. If you’re going to give a talk about taking Android apps apart, it’s nice to have the people who build them in the room.</p>
+        <p>Say I give you the exact app a customer downloads. How much of the product have I just given you?</p>
+        <p>The app I looked at used SensorFlow, a mobile SDK from Cambridge Mobile Telematics. I was interested in the bit that detects car crashes. I started with one Android build, a 46 MB native library and five files whose contents I couldn’t identify. I kept checksums of the whole lot so I could tell if I’d accidentally mixed two releases.</p>
+        <p>One file turned out to be configuration. The other four were PyTorch modules. I recovered the graphs and weights and ran the modules outside the Android app. I’ll stick to the crash classifier here because it gave me a particularly good way to be wrong.</p>
+
+        <h2>How much of the app came with me?</h2>
+        <p>The files were encrypted on disk. In this build, the bytes became readable in memory, inside the software loading the model for PyTorch. That was enough for me to get a copy.</p>
+        <p>It’s tempting to stop there, put a screenshot of a readable file on a slide and go for lunch. I’d still have a fairly basic question about my copy. Could I get a prediction out of it?</p>
+        <p>A PyTorch graph can refer to operations the SDK registers and classes it defines. It also expects its inputs in a particular shape, in this case windows of data. All of that used to be somebody else’s problem. Once I took the model out of the app, it was mine.</p>
+        <p>The graphs and weights came from the app. I supplied the runtime around them. Once that worked, I had something to compare my own code against.</p>
+
+        <figure>
+          <a href="phase-one-scores.png"><img src="phase-one-scores.png" width="1597" height="899" loading="lazy" alt="Slide 23. Scores from the shipped module and my implementation lie on the same diagonal. Open the full-size chart."></a>
+          <figcaption>Phase 1, same features on both sides. Each dot plots the original score against mine. Some overlap.</figcaption>
+        </figure>
+
+        <h2>Fifty rows, zero difference</h2>
+        <p>Each row contained features, the numbers the first stage of the classifier expects as input. I gave the same row to the shipped module and to my own implementation of the first stage’s arithmetic. I took the absolute difference between the two scores and kept the largest one. Across those 50 rows, it was zero.</p>
+        <p>There’s a small line at the bottom of the slide that I’d put in much bigger type if I gave this talk again.</p>
+        <blockquote>Phase 1 arithmetic on shared features · Phase 2 stubbed</blockquote>
+        <p>Go back to the phone falling off the passenger seat. Before I can even get a dot onto that graph, somebody has to take a stretch of sensor readings, decide where the window starts and ends, and turn it into a row of features.</p>
+        <p>Suppose I’m half a second out when I pick that window. I might miss the moment the phone hits the floor. If both implementations get the features from that same window, I can still get a beautiful dot right on the diagonal.</p>
+        <p>I’d also put a stand-in where the second stage would normally run. The comparison ended at the first score. I could check my arithmetic down to the last row without ever asking whether the phone had been in a car crash.</p>
+
+        <h2>What changes after login?</h2>
+        <p>I disclosed the finding to Cambridge Mobile Telematics. CMT told me it had added a login requirement before the app loads the models. I didn’t retest that change. Everything I’ve described above applies to the build I examined.</p>
+        <p>Here’s the design question I’d take back to the mobile team. If I sign up and become a perfectly ordinary customer, are we comfortable with me getting a copy of the model?</p>
+        <p>If we are, I’d spend the review on who can download it and how access ends when an account expires. If the weights have to stay inside the company, I’d look at running the model on a server. Then I’d have to explain which sensor data would leave the phone, how long the driver might wait for an answer, and what happens on a road with no coverage.</p>
+        <p>I’d be quite happy to argue for keeping the detector on the phone. I’d just start that meeting by handing the product team a working copy of the model and asking, “If a customer had this too, what would we have to change?”</p>
+
+        <p class="back"><a class="pill" href="../">All talks</a></p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-links">
+      <a class="pill out" href="https://github.com/reasoningsec" rel="noopener noreferrer">GitHub</a>
+      <a class="pill out" href="https://www.linkedin.com/in/hugoguillaume/" rel="noopener noreferrer">LinkedIn</a>
+      <a class="pill" href="../../feed.xml">RSS</a>
+    </div>
+    <a class="wordmark" href="../../" aria-label="reasoningsec, home">reasoning<span>sec</span></a>
+    <div class="foot-meta">
+      <p>Hugo Guillaume, 2026</p>
+      <p>No cookies. No trackers. No third parties.</p>
+      <p data-clock>Paris</p>
+    </div>
+  </footer>
+</body>
+</html>

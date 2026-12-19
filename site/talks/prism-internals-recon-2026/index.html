@@ -7,8 +7,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#04060a">
-  <title>Prism Internals: Reversing Microsoft's x86-to-ARM64 Binary Translator · Hugo Guillaume</title>
-  <meta name="description" content="REcon 2026 talk material: reverse engineering Microsoft Prism, its .jc translation cache, and a persistent cache poisoning on Windows on ARM.">
+  <title>Prism Internals: the 1,635 instructions I missed · Hugo Guillaume</title>
+  <meta name="description" content="How Microsoft’s Prism translates an x86 comparison on Windows on Arm, and why my first count of ARM64 flag transfers came back wrong.">
   <meta name="author" content="Hugo Guillaume">
   <link rel="stylesheet" href="../../assets/css/main.css">
   <link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
@@ -40,52 +40,51 @@
 
   <main id="main">
     <header class="page-hero article-hero">
-      <p class="tag"><b>Talk</b> / REcon 2026</p>
-      <h1>Prism Internals: reversing Microsoft's x86-to-ARM64 binary translator</h1>
-      <p class="lede">An end-to-end reverse engineering of Prism, the translator that runs x86 and x64 programs on Windows on ARM, and of the on-disk cache it trusts.</p>
+      <p class="tag"><b>REcon</b> / Montreal / <time datetime="2026-06">June 2026</time></p>
+      <h1>Prism Internals: the 1,635 instructions I missed</h1>
+      <p class="lede">The first time I counted how often Microsoft’s x86 translator copied the Arm condition flags, I got zero. The second time I got 1,635. I hadn’t changed a single byte in the files I was reading.</p>
       <div class="actions">
         <a class="pill out" href="https://github.com/reasoningsec/prism-internals/blob/main/Prism_Internals_REcon2026_paper.pdf" rel="noopener noreferrer">Paper (PDF)</a>
         <a class="pill out" href="https://github.com/reasoningsec/prism-internals/blob/main/Prism_Internals_REcon2026_slides.pdf" rel="noopener noreferrer">Slides (PDF)</a>
-        <a class="jump" href="#materials">All materials <span aria-hidden="true">&darr;</span></a>
       </div>
     </header>
 
     <article class="article">
-      <dl class="facts">
-        <div><dt>Event</dt><dd>REcon 2026, Montreal</dd></div>
-        <div><dt>Date</dt><dd><time datetime="2026-06">June 2026</time></dd></div>
-        <div><dt>Target</dt><dd>Windows on ARM, Snapdragon X</dd></div>
-        <div><dt>Scope</dt><dd>5 binaries, 11K functions</dd></div>
-      </dl>
-
       <div class="prose">
-        <h2>Summary</h2>
-        <p>Prism is undocumented. The talk covers five binaries and around 11,000 functions: the full JIT pipeline from opcode decoding to ARM64 emission, the CHPE and ARM64X hybrid loading mechanism, and the <code>.jc</code> translation cache format (XTAC v3).</p>
-        <p>The central finding is an integrity asymmetry. The strict x64 variant, x64se, runs a hardware CRC32C check over its own translated code at runtime. The x86 variant runs no integrity check at all. The on-disk cache applies four structural checks to an x86 <code>.jc</code> file, then executes the ARM64 inside it as is, with no cryptographic binding to the source image.</p>
-        <p>That makes cache poisoning possible on Snapdragon X: a persistent DLL translation hijack that survives reboots. The DLL on disk never changes, so file integrity baselines see nothing, and the cache directory is not monitored by any default configuration.</p>
+        <h2>Why subtract zero?</h2>
+        <p>Suppose I give you a Windows program I compiled for a 32-bit Intel processor. Somewhere in there, it checks whether a number is zero and jumps if it is. I’d like to know what your Arm laptop actually does when it gets to that line.</p>
+        <p>On <a href="https://learn.microsoft.com/en-us/windows/arm/apps-on-arm-x86-emulation" rel="noopener noreferrer">Windows on Arm</a>, Microsoft’s translator, Prism, turns blocks of x86 code into ARM64 instructions. Windows can save the translations on disk so the next process can reuse them. That suited me very well. I could read Prism’s output long after you’d closed the program.</p>
+        <p>Here’s an example from Windows build 26200.8037. Prism is keeping the value of the x86 register <code>EAX</code> in <code>w27</code>.</p>
 
-        <h2 id="materials">Materials</h2>
-        <ul class="materials">
-          <li><span class="what">Slides</span><p><a href="https://github.com/reasoningsec/prism-internals/blob/main/Prism_Internals_REcon2026_slides.pdf" rel="noopener noreferrer">REcon 2026 slides (PDF)</a></p></li>
-          <li><span class="what">Paper</span><p><a href="https://github.com/reasoningsec/prism-internals/blob/main/Prism_Internals_REcon2026_paper.pdf" rel="noopener noreferrer">Prism Internals companion paper (PDF)</a></p></li>
-          <li><span class="what">Tools</span><p><a href="https://github.com/reasoningsec/prism-internals/tree/main/tools" rel="noopener noreferrer">prism-cache-parser</a> parses, validates, disassembles and crafts <code>.jc</code> files. <code>parse_arm64x.py</code> parses ARM64X and CHPE hybrid PE structures.</p></li>
-          <li><span class="what">Detection</span><p><a href="https://github.com/reasoningsec/prism-internals/tree/main/detection" rel="noopener noreferrer">Sigma and Sysmon rules</a> for writes to the cache directory by anything other than the cache service.</p></li>
-        </ul>
-
-        <h2>Try it</h2>
-        <p>The parser is Python 3 and uses only the standard library.</p>
         <div class="code">
-          <div class="code-head"><span>shell</span></div>
-<pre><code>cd tools/prism-cache-parser
-python cli.py info     &lt;file.jc&gt;             <span class="t-c"># one-line summary</span>
-python cli.py validate &lt;file.jc&gt;             <span class="t-c"># structural checks</span>
-python cli.py disasm   &lt;file.jc&gt; --preamble  <span class="t-c"># shows the x86 vs x64se split</span></code></pre>
+          <div class="code-head"><span>ARM64 · Listing 3</span></div>
+<pre><code>subs w2, w27, wzr
+b.eq 0xb964</code></pre>
         </div>
 
-        <div class="note">
-          <p class="tag">Detection</p>
-          <p>The reliable signal is provenance. Only <code>NT SERVICE\XtaCache</code> legitimately writes to <code>C:\Windows\XtaCache</code>.</p>
-        </div>
+        <p>The first instruction subtracts zero from the number in <code>w27</code>. The <code>wzr</code> register always reads as zero, so we’ve just gone to some trouble to put the same number in <code>w2</code>. The branch doesn’t even look at <code>w2</code>.</p>
+        <p>The useful bit is the <code>s</code> at the end of <code>subs</code>. It tells the processor to update its condition flags. One of them, Z, records whether the result was zero. The branch reads Z directly.</p>
+
+        <h2>Where did the x86 flags go?</h2>
+        <p>If I were writing an x86 emulator, I’d be tempted to give it a variable called <code>eflags</code> for the x86 flags register. The comparison would update that variable and the jump would read one bit back out of it.</p>
+        <p>Prism gets away with skipping that bookkeeping here. By the time the Arm processor has finished the subtraction it already has the answer the x86 jump needs, in exactly the right place.</p>
+        <p>I picked zero because the two processors agree on what it means. Try subtracting five from three and asking each processor whether its carry flag is set. On x86 a subtraction that needs a borrow sets the carry flag. On Arm it clears it. In section 4.2 of the paper you can see Prism using <code>CFINV</code> to flip that one bit.</p>
+        <p>Arm groups four condition flags together under the name NZCV. They’re negative, zero, carry and overflow. I wanted to know how much of the code Prism generated was devoted to copying those four bits in and out of the register as a group.</p>
+        <p>That gave me something quite specific to count. <code>MRS</code> reads NZCV into a general-purpose register and <code>MSR</code> writes it back. I looked for those two instructions with NZCV as the operand in every 32-bit x86 cache file I had from that build of Windows.</p>
+        <p>I got zero.</p>
+
+        <h2>What about PUSHF?</h2>
+        <p>With <code>PUSHF</code> an x86 program can ask for a copy of its flags on the stack. Now it wants the actual bits, in the right order, including a few that Arm doesn’t have in NZCV, like parity. Prism puts the x86 flags together when the program asks for them. If I was going to find a read of NZCV anywhere, I’d have a look here.</p>
+        <p>Unfortunately I couldn’t even tell you whether my disassembler had got as far as the code I wanted to look at.</p>
+        <p>I’d asked it to start at one end of each file and go straight through. The files have data mixed in with the code. Once the disassembler ran into data it could lose track of the code that followed. I’d been counting instructions in whatever output I got back.</p>
+        <p>The particularly irritating part is that the cache already told me where each translated block started.</p>
+        <p>I went back through all 194 files, starting the disassembler afresh at each entry. This way, whatever happened in one block couldn’t cost me the next one. That gave me 207,278 blocks and roughly 5.2 million ARM64 instructions.</p>
+
+        <h2>Slide 21</h2>
+        <p>About 182,000 instructions set the flags the way <code>subs</code> does. This time I also found <strong>1,635 explicit NZCV transfers</strong>. They turned up in translations of instructions like <code>PUSHF</code> and <code>LAHF</code>, which read x86 flags, and <code>POPF</code> and <code>SAHF</code>, which write them.</p>
+        <p>Those 1,635 instructions make up about 0.03% of the 5.2 million in the files. That’s the figure on slide 21. If one of them sits in a loop that runs a billion times, I still count it once.</p>
+        <p>Go back to the two lines at the top of this page. How many instructions set the flags? One. How many read them? One. How many go into my count?</p>
+        <p>Zero. For those two lines I’m happy to stand by it.</p>
 
         <p class="back"><a class="pill" href="../">All talks</a></p>
       </div>
